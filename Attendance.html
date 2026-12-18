@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roll Call | QR Attendance System</title>
+<meta name="description" content="Take class attendance by scanning each student's QR code. Works in the browser, no server needed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d3a33'/%3E%3Cpath d='M7 7h7v7H7zM18 7h7v7h-7zM7 18h7v7H7zM18 18h3.5v3.5H18zM23 23h2v2h-2z' fill='%23e9b730'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#e9b730"/><path d="M7 7h7v7H7zM18 7h7v7h-7zM7 18h7v7H7zM18 18h3.5v3.5H18zM23 23h2v2h-2z" fill="#1d3a33"/></svg>Roll Call</div>
+  <nav>
+    <button data-view="dashboard" class="on">Dashboard</button>
+    <button data-view="new-session">New session</button>
+    <button data-view="roster">Students</button>
+    <button data-view="reports">Reports</button>
+  </nav>
+  <p class="note">Data is stored in this browser only. Use Backup JSON on the Reports page to keep a copy.</p>
+</aside>
+<main class="page">
+
+<section id="view-dashboard" class="view">
+  <header class="head"><div><h1>Dashboard</h1><p class="sub">Your classes and recent attendance sessions.</p></div><button class="btn pri" data-view="new-session">Start session</button></header>
+  <div class="stats">
+    <div class="stat"><b id="st-students">0</b><span>Students enrolled</span></div>
+    <div class="stat"><b id="st-sessions">0</b><span>Sessions held</span></div>
+    <div class="stat"><b id="st-today">0</b><span>Marked present today</span></div>
+  </div>
+  <section class="card"><h2>Recent sessions</h2><div class="tw" id="sessions-table"></div></section>
+</section>
+
+<section id="view-new-session" class="view hidden">
+  <header class="head"><div><h1>Start a session</h1><p class="sub">Pick a subject and class, then scan student QR codes.</p></div></header>
+  <section class="card narrow">
+    <form id="session-form" class="stack">
+      <label>Subject<input type="text" id="s-subject" placeholder="Data Structures" autocomplete="off" required></label>
+      <label>Class or section<input type="text" id="s-class" list="class-options" placeholder="CSE-3B" autocomplete="off" required></label>
+      <datalist id="class-options"></datalist>
+      <div class="two"><label>Date<input type="date" id="s-date"></label><label>Start time<input type="time" id="s-time"></label></div>
+      <button type="submit" class="btn pri">Open scanner</button>
+    </form>
+  </section>
+</section>
+
+<section id="view-roster" class="view hidden">
+  <header class="head"><div><h1>Students</h1><p class="sub">Add a student to create their personal QR code.</p></div></header>
+  <section class="card narrow">
+    <form id="student-form" class="stack">
+      <label>Full name<input type="text" id="st-name" autocomplete="off" required></label>
+      <label>Roll number<input type="text" id="st-roll" autocomplete="off" required></label>
+      <label>Class or section<input type="text" id="st-class" placeholder="CSE-3B" autocomplete="off" required></label>
+      <button type="submit" class="btn pri">Add student and create QR</button>
+    </form>
+  </section>
+  <section id="qr-panel" class="card narrow qr-card hidden">
+    <h2 id="qr-name"></h2>
+    <p class="small" id="qr-meta" style="margin:0"></p>
+    <div id="qr-box"></div>
+    <button class="btn sm" id="qr-dl">Download PNG</button>
+    <p class="small" style="margin:.7rem 0 0">Print it or send it to the student's phone.</p>
+  </section>
+  <section class="card"><h2>All students</h2><div class="tw" id="roster-table"></div></section>
+</section>
+
+<section id="view-scanner" class="view hidden">
+  <header class="head"><div><h1 id="scan-title"></h1><p class="sub" id="scan-sub"></p></div><button class="btn ghost" id="close-btn">Close session</button></header>
+  <section class="scan">
+    <div class="vf"><div id="reader"></div><div id="flash" class="flash"></div></div>
+    <aside class="pp">
+      <div class="ph"><h2>Present</h2><span id="present-count" class="mono"></span></div>
+      <ul id="present-list" class="pl"></ul>
+      <div class="man"><select id="manual-pick" aria-label="Student to mark manually"></select><button class="btn sm" id="manual-btn">Mark present</button></div>
+    </aside>
+  </section>
+</section>
+
+<section id="view-reports" class="view hidden">
+  <header class="head"><div><h1>Reports</h1><p class="sub">Filter attendance, check percentages, export or back up your data.</p></div>
+    <div class="bar-row"><button class="btn" id="csv-btn">Export CSV</button><button class="btn" id="backup-btn">Backup JSON</button><button class="btn" id="restore-btn">Restore backup</button><input type="file" id="restore-in" accept=".json,application/json" class="hidden"></div>
+  </header>
+  <section class="card"><div class="filters">
+    <label>Class<select id="f-class"></select></label>
+    <label>From<input type="date" id="f-from"></label>
+    <label>To<input type="date" id="f-to"></label>
+  </div></section>
+  <section class="card hidden" id="pct-card"><h2 id="pct-title"></h2><div class="tw" id="pct-table"></div></section>
+  <section class="card"><h2>Attendance log</h2><div class="tw" id="log-table"></div></section>
+</section>
+
+</main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
